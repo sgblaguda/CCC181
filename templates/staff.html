@@ -60,7 +60,11 @@
         <td>{{ t.person }}</td>
         <td>{{ t.service }}</td>
         <td>{{ t.created_at|local }}</td>
-        <td><span class="badge text-bg-{{ badges[t.status] }}">{{ t.status|capitalize }}</span></td>
+        <td><span class="badge text-bg-{{ badges[t.status] }}">{{ t.status|capitalize }}</span>
+          {% if t.waiting_long and t.status == 'waiting' %}
+          <span class="badge text-bg-danger ms-1">Waiting long</span>
+          {% endif %}
+        </td>
         <td>
         <div class="d-flex flex-wrap gap-2">
           {% if t.status == 'called' %}

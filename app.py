@@ -9,7 +9,8 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
  
 from models import Service, Ticket, User, db
-from queries import estimated_minutes, queue_position, waiting_list
+from queries import (daily_summary, estimated_minutes, no_show_rate,
+                     queue_position, services_today, waiting_list)
  
 load_dotenv()
  
@@ -183,6 +184,11 @@ def staff_dashboard():
     counts = {s.id: waiting.get(s.id, 0) for s in services}
     return render_template("staff.html", queue=queue, services=services,
                            counts=counts, selected=service_id)
+
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template("reports.html", days=daily_summary(),
+                           services=services_today(), no_shows=no_show_rate())
 
 @app.post("/staff/call-next")
 def call_next():
