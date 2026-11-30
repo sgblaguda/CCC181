@@ -57,8 +57,8 @@
       {% for t in queue %}
       <tr>
         <th scope="row">#{{ t.id }}</th>
-        <td>{{ t.user.name if t.user else "(removed)" }}</td>
-        <td>{{ t.service.name }}</td>
+        <td>{{ t.person }}</td>
+        <td>{{ t.service }}</td>
         <td>{{ t.created_at|local }}</td>
         <td><span class="badge text-bg-{{ badges[t.status] }}">{{ t.status|capitalize }}</span></td>
         <td>

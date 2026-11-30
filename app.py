@@ -9,6 +9,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
  
 from models import Service, Ticket, User, db
+from queries import waiting_list
  
 load_dotenv()
  
@@ -77,12 +78,12 @@ def leave(ticket_id):
     flash("You left the queue.", "info")
     return redirect(url_for("index"))
 
-
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
-    ahead = people_ahead(t)
-    return {"status": t.status, "ahead": ahead, "wait": ahead * t.service.avg_minutes}
+    position, in_line = queue_position(t.id)
+    return {"status": t.status, "position": position, "in_line": in_line,
+            "wait": estimated_minutes(position, t.service.avg_minutes)}
 
 
 def all_services():
@@ -155,7 +156,7 @@ def find_form():
 def find():
     form = request.form
     number = form.get("number", type=int)
-    student_id = form.get("student_id", "").strip().lower()
+    student_id = form.get("student_id", "").strip().upper()
     t = None
     if number:
         stmt = (db.select(Ticket).join(User, Ticket.user_id == User.id)
@@ -165,19 +166,14 @@ def find():
         flash("We couldn't find that ticket. Check the ticket number and student ID", "danger")
         return render_template("find.html", form=form), 400
     session.permanent = True
-    session["ticket_id"] = t["number"]
-    return redirect(url_for("ticket", ticket_id=t["number"]))
+    session["ticket_id"] = t.id
+    return redirect(url_for("ticket", ticket_id=t.id))
 
 
 @app.get("/staff")
 def staff_dashboard():
     service_id = request.args.get("service_id", type=int)
-    stmt = (db.select(Ticket)
-            .where(Ticket.status.in_(["waiting", "called"]))
-            .order_by(Ticket.status != "called", Ticket.id))
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    queue = db.session.scalars(stmt).all()
+    queue = waiting_list(service_id)
     rows = db.session.execute(
         db.select(Ticket.service_id, func.count())
         .where(Ticket.status == "waiting").group_by(Ticket.service_id)).all()
@@ -186,7 +182,6 @@ def staff_dashboard():
     counts = {s.id: waiting.get(s.id, 0) for s in services}
     return render_template("staff.html", queue=queue, services=services,
                            counts=counts, selected=service_id)
-
 
 @app.post("/staff/call-next")
 def call_next():
