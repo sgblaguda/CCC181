@@ -9,7 +9,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
  
 from models import Service, Ticket, User, db
-from queries import waiting_list
+from queries import estimated_minutes, queue_position, waiting_list
  
 load_dotenv()
  
@@ -63,9 +63,10 @@ def people_ahead(t):
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
-    ahead = people_ahead(t)
-    return render_template("ticket.html", ticket=t, service=t.service, ahead=ahead,
-                           wait=ahead * t.service.avg_minutes)
+    position, in_line = queue_position(t.id)
+    return render_template("ticket.html", ticket=t, service=t.service,
+                           position=position, in_line=in_line,
+                           wait=estimated_minutes(position, t.service.avg_minutes))
 
 @app.post("/queue/<int:ticket_id>/leave")
 def leave(ticket_id):
