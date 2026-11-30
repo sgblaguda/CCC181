@@ -11,6 +11,8 @@ from sqlalchemy.exc import IntegrityError
 from models import Service, Ticket, User, db
 from queries import (daily_summary, estimated_minutes, no_show_rate,
                      queue_position, services_today, waiting_list)
+from queries import (call_next as call_next_ticket, daily_summary, estimated_minutes,
+                     no_show_rate, queue_position, services_today, waiting_list)
  
 load_dotenv()
  
@@ -193,19 +195,14 @@ def staff_reports():
 @app.post("/staff/call-next")
 def call_next():
     service_id = request.form.get("service_id", type=int)
-    stmt = db.select(Ticket).where(Ticket.status == "waiting").order_by(Ticket.id).limit(1)
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    nxt = db.session.scalar(stmt)
-    if nxt is None:
-        flash("No one is waiting.", "warning")
+    back = request.form.get("back", type=int)
+    t = call_next_ticket(service_id) if service_id else None
+    if t is None:
+        flash("No one is waiting for that concern.", "warning")
     else:
-        nxt.status = "called"
-        nxt.called_at = func.now()
-        db.session.commit()
-        who = nxt.user.name if nxt.user else "a student"
-        flash(f"Called ticket #{nxt.id} ({who}).", "info")
-    return redirect(url_for("staff_dashboard", service_id=service_id))
+        who = t.user.name if t.user else "a student"
+        flash(f"Called ticket #{t.id} ({who}).", "info")
+    return redirect(url_for("staff_dashboard", service_id=back))
 
 @app.post("/staff/tickets/<int:ticket_id>/delete")
 def delete_ticket(ticket_id):
