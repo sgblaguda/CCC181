@@ -8,7 +8,7 @@
 | **Name** | Sam Gabriel Benedict A. Laguda|
 | **Student ID** | 2024-1024 |
 | **Section** | CS3A |
-| **Pull request** |  |
+| **Pull request** | https://github.com/sgblaguda/CCC181/pull/8 |
 
 ## 2. Plan
 

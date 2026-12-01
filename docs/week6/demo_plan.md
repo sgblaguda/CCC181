@@ -21,7 +21,7 @@
 Three tables: `users` (the student, with a unique `student_id`), `services` (the type of concern, with `avg_minutes`) and `tickets` (the join between them plus status and times). `tickets.service_id` is `ON DELETE RESTRICT`: a concern with tickets cannot be deleted, so staff switch it off with `active` instead. `tickets.user_id` is `ON DELETE SET NULL`: deleting a student keeps the ticket for the report counts but removes who it belonged to, which is what FR-16 needs (personal details removed after 30 days, counts kept).
 
 **Walk me through this join. Where is your index used?**
-The staff dashboard joins `tickets` to `services` and to `users`. I use `LEFT JOIN users` because `user_id` can be NULL after a delete, and an inner join would hide those tickets. It replaced the N+1 pattern: before, there were ___ SELECTs per page load, after, there are ___. The partial index `ix_tickets_waiting` on `(service_id, created_at) WHERE status = 'waiting'` is used by the waiting-line and position queries. In `EXPLAIN ANALYZE` the time went from ___ ms (Seq Scan) to ___ ms (index scan).
+The staff dashboard joins `tickets` to `services` and to `users`. I use `LEFT JOIN users` because `user_id` can be NULL after a delete, and an inner join would hide those tickets. It replaced the N+1 pattern: before, there were 7 SELECTs per page load, after, there are 3. The partial index `ix_tickets_waiting` on `(service_id, created_at) WHERE status = 'waiting'` is used by the waiting-line and position queries. In `EXPLAIN ANALYZE` the time went from 30.769 ms (Seq Scan) to 1.547 ms (index scan).
 
 **What if two users do this at the same moment?**
 For Call next, `FOR UPDATE SKIP LOCKED` makes the second staff member skip the row the first one has locked and get the next ticket. For joining, `UNIQUE (student_id)` stops a duplicate student: the second insert fails, the app catches the `IntegrityError` and answers 409.
@@ -33,7 +33,7 @@ For Call next, `FOR UPDATE SKIP LOCKED` makes the second staff member skip the r
 The same rules run on the server for both the web form and the API: name length, student ID format, valid email, an active concern, and the allowed status changes in the `NEXT` map. The database backs this up with a CHECK constraint on `status`, a UNIQUE `student_id` and the foreign keys. The API never returns a 500 for bad input.
 
 **Show the issue, branch and pull request for this feature.**
-Issue #___ "Week 6: queries, reports and REST API", branch `feature/week6-api`, PR #___ merged into `main`, tagged `week6`.
+Issue #7 "Week 6: queries, reports and REST API", branch `feature/week6-api`, PR #___ merged into `main`, tagged `week6`.
 
 **Why is there no login on the API?**
 Staff login and roles are planned for Week 11 (NFR-03). Until then the staff pages and write endpoints are open, and only valid requests are accepted.
