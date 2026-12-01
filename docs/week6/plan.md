@@ -18,7 +18,7 @@
 | --- | --- | --- | --- | --- |
 | `GET /api/v1/services?include_inactive=true` | List active types of service | 200 | | FR-01 |
 | `POST /api/v1/services` | Add a type of service | 201 | 400, 409, 422 | FR-11 |
-| `PATCH /api/v1/services/{id}` | Rename or switch a service on/off | 200 | 404, 409, 422 | FR-11 |
+| `PATCH /api/v1/services/{id}` | Rename or switch a service on/off | 200 | 400, 404, 409, 422 | FR-11 |
 | `GET /api/v1/tickets?status=waiting&service_id=` | List tickets, filtered and paged | 200 | 400 | FR-03, FR-09 |
 | `POST /api/v1/tickets` | Join the queue | 201 | 400, 422 | FR-01 |
 | `GET /api/v1/tickets/{id}?student_id=` | One ticket with position and estimate, found by ticket number and student ID | 200 | 400, 404 | FR-02, FR-12 |
