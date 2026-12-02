@@ -9,7 +9,7 @@
 - **Section:** CS3A
 - **Date:** 11/05/2026
 - **Database:** PostgreSQL 17 in Docker
-- **Pull request:**: 
+- **Pull request:**: https://github.com/sgblaguda/CCC181/pull/6
 
 ## Requirements
 
