@@ -2,7 +2,7 @@
 {% block title %}Ticket #{{ ticket.id }} · Qeazy{% endblock %}
  
 {% block content %}
-{% set badges = {'waiting': 'warning', 'called': 'success', 'served': 'secondary', 'no-show': 'danger'} %}
+{% set badges = {'waiting': 'warning', 'called': 'success', 'served': 'secondary', 'no-show': 'danger', 'left': 'secondary'} %}
 <div class="row justify-content-center">
   <div class="col-12 col-md-8 col-lg-6">
     <div class="card text-center border-2 rounded-5">
@@ -11,21 +11,20 @@
         <p class="display-1 fw-bold mb-1">#{{ ticket.id }}</p>
         <p class="fs-5 mb-1">{{ service.name }}</p>
         <p class="text-body-secondary small mb-3">Joined {{ ticket.created_at|local }}</p>
- 
         <div id="live-status" aria-live="polite">
           <p class="mb-2">
             <span id="status-badge" class="badge fs-6 text-bg-{{ badges[ticket.status] }}">{{ ticket.status|capitalize }}</span>
           </p>
           <p class="fs-4 fw-semibold mb-1" id="ahead-text">
             {% if ticket.status == 'waiting' %}
-              {% if ahead == 0 %}You're next!{% elif ahead == 1 %}1 person is ahead of you{% else %}{{ ahead }} people are ahead of you{% endif %}
+            {% if position == 1 %}You're next!{% else %}You are number {{ position }} of {{ in_line }} in line{% endif %}
             {% elif ticket.status == 'called' %}Please go to the registrar counter now.
             {% elif ticket.status == 'served' %}You have been served.
             {% else %}You are no longer in the queue.{% endif %}
           </p>
-          <p class="alert alert-warning fw-semibold py-2 {% if not (ticket.status == 'waiting' and ahead <= 2) %}d-none{% endif %}" id="near-alert">Your turn is near!</p>
+          <p class="alert alert-warning fw-semibold py-2 {% if not (ticket.status == 'waiting' and position <= 3) %}d-none{% endif %}" id="near-alert">Your turn is near!</p>
           <p class="text-body-secondary" id="wait-text">
-            {% if ticket.status == 'waiting' and ahead > 0 %}About {{ wait }} minutes{% endif %}
+            {% if ticket.status == 'waiting' and position > 1 %}About {{ wait }} minutes{% endif %}
           </p>
         </div>
  
@@ -44,12 +43,12 @@
 {% block scripts %}
 <script>
   const statusUrl = "{{ url_for('ticket_status', ticket_id=ticket.id) }}";
-  const BADGES = {waiting: "warning", called: "success", served: "secondary", "no-show": "danger"};
+  const BADGES = {waiting: "warning", called: "success", served: "secondary", "no-show": "danger", left: "secondary"};
  
   function describe(data) {
     if (data.status === "waiting") {
-      if (data.ahead === 0) return "You're next!";
-      return data.ahead === 1 ? "1 person is ahead of you" : data.ahead + " people are ahead of you";
+      if (data.position === 1) return "You're next!";
+      return "You are number " + data.position + " of " + data.in_line + " in line";
     }
     if (data.status === "called") return "Please go to the registrar counter now.";
     if (data.status === "served") return "You have been served.";
@@ -62,8 +61,8 @@
     badge.textContent = data.status.charAt(0).toUpperCase() + data.status.slice(1);
     document.getElementById("ahead-text").textContent = describe(data);
     document.getElementById("wait-text").textContent =
-      data.status === "waiting" && data.ahead > 0 ? "About " + data.wait + " minutes" : "";
-    document.getElementById("near-alert").classList.toggle("d-none", !(data.status === "waiting" && data.ahead <= 2));
+      data.status === "waiting" && data.position > 1 ? "About " + data.wait + " minutes" : "";
+    document.getElementById("near-alert").classList.toggle("d-none", !(data.status === "waiting" && data.position <= 3));
     const leaveForm = document.getElementById("leave-form");
     if (leaveForm) leaveForm.classList.toggle("d-none", !(data.status === "waiting" || data.status === "called"));
   }

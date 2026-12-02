@@ -13,15 +13,15 @@ IDs FR-01 to FR-07 are from my Week 1 proposal and keep their meaning. FR-08 onw
 | ID | Requirement | Priority | Stores data? | Status |
 | --- | --- | --- | --- | --- |
 | FR-01 | A student can join the queue for a type of concern from their phone. | Must | **Yes** | Built (Week 3) |
-| FR-02 | A student can see their ticket number, status, how many people are ahead of them and the estimated wait. | Must | **Yes** | Built (Week 3) |
-| FR-03 | Registrar staff can call the next waiting student, see their concern, and mark them as served or no-show. | Must | **Yes** | Built (Week 3) |
+| FR-02 | A student can see their ticket number, status, how many people are ahead of them and the estimated wait. | Must | **Yes** | Rework (Week 6) |
+| FR-03 | Registrar staff can call the next waiting student, see their concern, and mark them as served or no-show. | Must | **Yes** | Rework (Week 6) |
 | FR-04 | A student is notified when their turn is near. | Should | No (uses stored email, see FR-13) | Later |
 | FR-05 ★ | A student can see the forms needed for their type of concern before joining. | Should | No (fixed list in the page for now) | Later |
-| FR-06 | The registrar head can see daily counts of students served and average waiting time. | Could | No (computed from tickets) | Later |
+| FR-06 | The registrar head can see daily counts of students served and average waiting time. | Could | No (computed from tickets) |This week (Week 6) |
 | FR-07 | A student can submit forms or documents inside the app. | Won't (this semester) | Yes | Dropped for this semester |
 | FR-08 | A student can leave the queue before being called. | Must | **Yes** | Built (Week 3) |
-| FR-09 | Staff can filter the queue by type of concern. | Should | No (reads tickets) | Built (Week 3) |
-| FR-10 ★ | Staff can see how many students are waiting for each type of concern. | Should | No (computed from tickets) | Built (Week 3) |
+| FR-09 | Staff can filter the queue by type of concern. | Should | No (reads tickets) | Rework (Week 6) |
+| FR-10 ★ | Staff can see how many students are waiting for each type of concern. | Should | No (computed from tickets) |Rework (Week 6) |
 | FR-11 | Staff can add, rename and switch off a type of concern. | Must | **Yes** | This week |
 | FR-12 | A student can find their ticket again with their ticket number and student ID. | Should | **Yes** | Built (Week 3) |
 | FR-13 ★ | A student can optionally give an email address for updates about their ticket. | Could | **Yes** | Built (Week 3, stored only) |

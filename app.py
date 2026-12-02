@@ -9,6 +9,10 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
  
 from models import Service, Ticket, User, db
+from queries import (daily_summary, estimated_minutes, no_show_rate,
+                     queue_position, services_today, waiting_list)
+from queries import (call_next as call_next_ticket, daily_summary, estimated_minutes,
+                     no_show_rate, queue_position, services_today, waiting_list)
  
 load_dotenv()
  
@@ -19,6 +23,10 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
  
 db.init_app(app)
 migrate = Migrate(app, db)
+
+from api import api
+
+app.register_blueprint(api)
 
 MINUTES_PER_STUDENT = 10
 
@@ -62,9 +70,10 @@ def people_ahead(t):
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
-    ahead = people_ahead(t)
-    return render_template("ticket.html", ticket=t, service=t.service, ahead=ahead,
-                           wait=ahead * t.service.avg_minutes)
+    position, in_line = queue_position(t.id)
+    return render_template("ticket.html", ticket=t, service=t.service,
+                           position=position, in_line=in_line,
+                           wait=estimated_minutes(position, t.service.avg_minutes))
 
 @app.post("/queue/<int:ticket_id>/leave")
 def leave(ticket_id):
@@ -77,12 +86,12 @@ def leave(ticket_id):
     flash("You left the queue.", "info")
     return redirect(url_for("index"))
 
-
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
-    ahead = people_ahead(t)
-    return {"status": t.status, "ahead": ahead, "wait": ahead * t.service.avg_minutes}
+    position, in_line = queue_position(t.id)
+    return {"status": t.status, "position": position, "in_line": in_line,
+            "wait": estimated_minutes(position, t.service.avg_minutes)}
 
 
 def all_services():
@@ -155,7 +164,7 @@ def find_form():
 def find():
     form = request.form
     number = form.get("number", type=int)
-    student_id = form.get("student_id", "").strip().lower()
+    student_id = form.get("student_id", "").strip().upper()
     t = None
     if number:
         stmt = (db.select(Ticket).join(User, Ticket.user_id == User.id)
@@ -165,19 +174,14 @@ def find():
         flash("We couldn't find that ticket. Check the ticket number and student ID", "danger")
         return render_template("find.html", form=form), 400
     session.permanent = True
-    session["ticket_id"] = t["number"]
-    return redirect(url_for("ticket", ticket_id=t["number"]))
+    session["ticket_id"] = t.id
+    return redirect(url_for("ticket", ticket_id=t.id))
 
 
 @app.get("/staff")
 def staff_dashboard():
     service_id = request.args.get("service_id", type=int)
-    stmt = (db.select(Ticket)
-            .where(Ticket.status.in_(["waiting", "called"]))
-            .order_by(Ticket.status != "called", Ticket.id))
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    queue = db.session.scalars(stmt).all()
+    queue = waiting_list(service_id)
     rows = db.session.execute(
         db.select(Ticket.service_id, func.count())
         .where(Ticket.status == "waiting").group_by(Ticket.service_id)).all()
@@ -187,23 +191,22 @@ def staff_dashboard():
     return render_template("staff.html", queue=queue, services=services,
                            counts=counts, selected=service_id)
 
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template("reports.html", days=daily_summary(),
+                           services=services_today(), no_shows=no_show_rate())
 
 @app.post("/staff/call-next")
 def call_next():
     service_id = request.form.get("service_id", type=int)
-    stmt = db.select(Ticket).where(Ticket.status == "waiting").order_by(Ticket.id).limit(1)
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    nxt = db.session.scalar(stmt)
-    if nxt is None:
-        flash("No one is waiting.", "warning")
+    back = request.form.get("back", type=int)
+    t = call_next_ticket(service_id) if service_id else None
+    if t is None:
+        flash("No one is waiting for that concern.", "warning")
     else:
-        nxt.status = "called"
-        nxt.called_at = func.now()
-        db.session.commit()
-        who = nxt.user.name if nxt.user else "a student"
-        flash(f"Called ticket #{nxt.id} ({who}).", "info")
-    return redirect(url_for("staff_dashboard", service_id=service_id))
+        who = t.user.name if t.user else "a student"
+        flash(f"Called ticket #{t.id} ({who}).", "info")
+    return redirect(url_for("staff_dashboard", service_id=back))
 
 @app.post("/staff/tickets/<int:ticket_id>/delete")
 def delete_ticket(ticket_id):

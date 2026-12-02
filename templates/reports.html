@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Reports · Qeazy{% endblock %}
+
+{% macro mins(td) %}{% if td is none %}–{% else %}{{ (td.total_seconds() // 60)|int }} min{% endif %}{% endmacro %}
+
+{% block content %}
+<h1 class="h3 mb-4">Reports</h1>
+
+{% if not days %}
+  <p class="text-body-secondary">No tickets yet, so there is nothing to report.</p>
+{% else %}
+<div class="table-responsive mb-5">
+  <table class="table align-middle">
+    <caption>Last 7 days</caption>
+    <thead>
+      <tr>
+        <th scope="col">Day</th><th scope="col">Joined</th><th scope="col">Served</th>
+        <th scope="col">No-show</th><th scope="col">Left</th>
+        <th scope="col">Served %</th><th scope="col">Average wait</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in days %}
+      <tr>
+        <th scope="row">{{ d.day.strftime("%b %d, %Y") }}</th>
+        <td>{{ d.joined }}</td><td>{{ d.served }}</td><td>{{ d.no_show }}</td>
+        <td>{{ d.left_queue }}</td><td>{{ d.served_pct }}%</td><td>{{ mins(d.avg_wait) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="table-responsive mb-5">
+  <table class="table align-middle">
+    <caption>Today by concern</caption>
+    <thead>
+      <tr><th scope="col">Concern</th><th scope="col">Tickets</th><th scope="col">Average wait</th></tr>
+    </thead>
+    <tbody>
+      {% for s in services %}
+      <tr><th scope="row">{{ s.name }}</th><td>{{ s.tickets }}</td><td>{{ mins(s.avg_wait) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="table-responsive">
+  <table class="table align-middle">
+    <caption>No-show rate by concern (served and no-show tickets only)</caption>
+    <thead>
+      <tr><th scope="col">Concern</th><th scope="col">Closed</th><th scope="col">No-shows</th><th scope="col">Rate</th></tr>
+    </thead>
+    <tbody>
+      {% for n in no_shows %}
+      <tr><th scope="row">{{ n.name }}</th><td>{{ n.closed }}</td><td>{{ n.no_show }}</td><td>{{ n.no_show_pct }}%</td></tr>
+      {% else %}
+      <tr><td colspan="4" class="text-body-secondary">Not enough finished tickets yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
