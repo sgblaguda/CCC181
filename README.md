@@ -1,134 +1,151 @@
-# Qeazy: Hello, Flask
+# Qeazy
 
-Starter Flask app for **CCC181 Week 2: Git, GitHub & Flask Foundations**.
-It shows the project structure, routes, templates and static files from the slides.
+Qeazy is a queue app for a university registrar's office. Students take a ticket online, watch their place in line, and walk in when they're called. Registrar staff get a dashboard to call, serve and track students, plus simple reports.
 
-## Project structure
+Built with Flask, PostgreSQL and SQLAlchemy for CCC181.
+
+## What it does
+
+**For students**
+- Join the queue by picking a type of concern and entering a name, student ID and an optional email.
+- Get a numbered ticket with a live position and estimated wait.
+- Look up an existing ticket with the ticket number and student ID.
+- Leave the queue at any time.
+
+**For staff**
+- See everyone waiting, with per-concern counts and a filter by concern.
+- Call the next student, then mark them served or a no-show.
+- Manage concerns: add, rename, set average minutes, turn off, or delete.
+- View daily summaries, today's totals per concern, and the no-show rate.
+
+## Tech stack
+
+Flask, Flask-SQLAlchemy, Flask-Migrate, PostgreSQL (via Docker), Jinja2 templates, python-dotenv.
+
+## Getting started
+
+**Docker Desktop is required.** It runs the PostgreSQL database in a container, so install it and make sure it is open and running before you begin. You also need Python 3.
+
+### 1. Configure the environment
+
+Create a `.env` file in the project folder with your database connection string:
 
 ```
-my-app/
-├── app.py              # creates the app and defines routes
-├── requirements.txt    # packages to rebuild the environment
-├── .gitignore          # keeps .venv, caches and secrets out of Git
-├── .venv/              # your virtual environment (not committed)
-├── templates/          # Jinja2 HTML files for render_template()
-│   ├── base.html       # shared layout
-│   ├── index.html      # home page
-│   └── ticket.html     # page for /queue/<ticket_id>
-└── static/             # served at /static/...
-    ├── css/style.css
-    └── js/main.js
+DATABASE_URL=postgresql://qeazy:<password>@localhost:<port>/qeazy
 ```
 
-## Routes
+Use the same credentials and port that are set in `docker-compose.yml`.
+Optional: add `SQLALCHEMY_ECHO=1` to print every SQL statement while debugging.
 
-| URL | View function | What you see |
-|---|---|---|
-| `/` | `index()` | "Hello, Ana!" and a list of tickets, rendered with `index.html` |
-| `/queue/<int:ticket_id>` | `ticket()` | A page for that ticket, e.g. `/queue/12` |
-| `/hello` | `hello()` | The plain text "Hello, CCC181!" |
-
-Try `/queue/abc`: the `int` converter only accepts numbers, so Flask returns 404.
-
-## 1. Set up the Python environment
+### 2. Start the database
 
 ```bash
-# create (once per project)
-python -m venv .venv
+docker compose up -d
+docker compose ps        # the db service should show as running
+```
 
-# activate (every new terminal)
+### 3. Install dependencies
+
+```bash
+python -m venv .venv
 .venv\Scripts\activate          # Windows
 source .venv/bin/activate       # macOS/Linux
-
-# install the packages
 pip install -r requirements.txt
 ```
 
-Your prompt shows `(.venv)` when the environment is active. Some systems use `python3` or `py` instead of `python`.
-If PowerShell blocks the activate script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or use Command Prompt.
-
-If you add more packages later, record them with:
+### 4. Create the tables and starting data
 
 ```bash
-pip freeze > requirements.txt
+flask --app app db upgrade
+flask --app app seed
 ```
 
-## 2. Run the app
+`seed` adds four concerns: Late enrollment, Change of subjects, Crediting and Record correction. It is safe to run more than once.
+
+### 5. Run the app
 
 ```bash
 flask --app app run --debug
 ```
 
-Open http://127.0.0.1:5000. With `--debug`, the server reloads every time you save a file. Never use debug mode in production.
+Open http://127.0.0.1:5000 on your browser.
 
-## 3. Put it on GitHub
-
-### Once per computer
+### Useful database commands
 
 ```bash
-git config --global user.name "Your Name"
-git config --global user.email you@g.msuiit.edu.ph   # same email as your GitHub account
-git config --list
+# open a psql shell for manual queries
+docker compose exec db psql -U qeazy -d qeazy
+
+# stop the database, keep the data
+docker compose down
+
+# stop the database and wipe all data (fresh start)
+docker compose down -v
 ```
 
-### Create the local repository and first commit
+Postman is optional, for testing the API endpoints.
 
-```bash
-git init
-git branch -M main
-git status              # .venv should NOT appear, thanks to .gitignore
-git add .
-git commit -m "Add Flask starter app"
+## Ticket lifecycle
+
+```
+waiting ──► called ──► served
+   │           └─────► no-show
+   └─────► left   (student leaves the queue)
 ```
 
-### Connect to GitHub and push
+Staff can only call a `waiting` ticket, and can only mark a ticket served or no-show once it is `called`. Position and wait are computed from the number of waiting tickets ahead in the same concern.
 
-1. On GitHub, create a new **empty** repository (no README, no .gitignore).
-2. Copy its URL, then:
+## Routes
 
-```bash
-git remote add origin <repo-url>
-git push -u origin main
+### Students
+
+| Method | URL | Purpose |
+|---|---|---|
+| GET | `/` | Home page |
+| GET | `/join` | Join-queue form |
+| POST | `/join` | Validate the form and create a ticket |
+| GET | `/find` | Ticket lookup form |
+| POST | `/find` | Find a ticket by number and student ID |
+| GET | `/queue/<ticket_id>` | Ticket page with status, position and estimated wait |
+| GET | `/queue/<ticket_id>/status.json` | Live status for the ticket page (JSON) |
+| POST | `/queue/<ticket_id>/leave` | Leave the queue |
+
+### Staff
+
+| Method | URL | Purpose |
+|---|---|---|
+| GET | `/staff` | Dashboard of waiting tickets; filter with `?service_id=<id>` |
+| POST | `/staff/call-next` | Call the next waiting ticket for a concern |
+| POST | `/staff/tickets/<ticket_id>/<action>` | `call`, `serve` or `no-show` |
+| POST | `/staff/tickets/<ticket_id>/delete` | Delete a ticket |
+| GET | `/staff/reports` | Daily summaries and no-show rate |
+| GET | `/staff/services` | List concerns |
+| POST | `/staff/services` | Add a concern |
+| POST | `/staff/services/<service_id>` | Edit a concern |
+| POST | `/staff/services/<service_id>/delete` | Delete a concern (only if it has no tickets) |
+
+The REST API is registered from `api.py` as a blueprint. See [docs/api.md](docs/api.md) for its endpoints.
+
+## Project structure
+
+```
+Qeazy/
+├── app.py               # app setup, routes, seed command
+├── docs/               
+├── models.py            # User, Service and Ticket models
+├── queries.py           # queue position, wait estimate, reports, call-next
+├── api.py               # REST API blueprint
+├── migrations/          # Flask-Migrate database migrations
+├── docker-compose.yml   # PostgreSQL service
+├── requirements.txt
+├── .env                 # local config (not committed)    
+├── templates/           # base, index, join, find, ticket, staff, reports, services
+└── static/              # css and js
 ```
 
-GitHub does not accept your account password for Git over HTTPS. Sign in through Git Credential Manager or the GitHub CLI, or use a personal access token or SSH key.
+## Known limitations
 
-### Everyday loop
-
-```bash
-git pull origin main     # before you start working
-git status
-git add <file>
-git commit -m "Add join-queue form"
-git push origin main     # when you have commits to share
-```
-
-## 4. Lab: ship it through a pull request
-
-1. On GitHub, open an issue: **"Set up Flask starter app"**.
-2. Pull the latest `main`, then create a branch:
-   ```bash
-   git switch main
-   git pull origin main
-   git switch -c feature/flask-setup
-   ```
-3. Create `.venv`, install Flask, write `requirements.txt` and `.gitignore`.
-4. Build `app.py` with a home route and one dynamic route, rendered with `base.html` and `index.html`.
-5. Commit in small steps, then push the branch:
-   ```bash
-   git push -u origin feature/flask-setup
-   ```
-6. On GitHub, click **Compare & pull request** and write `Closes #N` in the description (N is your issue number). Merge it, then:
-   ```bash
-   git switch main
-   git pull origin main
-   ```
-
-**Early finishers:** add another static CSS rule linked with `url_for`, or a third route based on one Must feature from your project milestone.
-
-## Commit message tips
-
-- Short summary in the imperative: "Add...", "Fix..."
-- One logical change per commit
-- Commit early and often
-- Good: "Add join-queue form". Unhelpful: "update", "asdf", "final na talaga".
+- The staff pages have no login yet. Do not expose them publicly. Staff login is planned for Week 11.
+- `app.secret_key` is a development placeholder. Load a real secret from the environment before deploying.
+- The Flask debug server is for local development only.
+- Wait time is an estimate based on each concern's average minutes, not a measured value as of yet.
