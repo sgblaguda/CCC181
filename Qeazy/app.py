@@ -121,7 +121,7 @@ def join():
     elif len(name) > 80:
         errors["name"] = "Name must be 80 characters or fewer."
     if not re.fullmatch(r"[0-9-]{4,20}", student_id):
-        errors["student_id"] = "Enter your student ID (letters, numbers and dashes only)."
+        errors["student_id"] = "Enter your student ID (numbers and dashes only)."
     if email and (len(email) > 120 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email)):
         errors["email"] = "Enter a valid email address, or leave it blank."
     if service is None or not service.active:
