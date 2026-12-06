@@ -22,8 +22,6 @@ Base URL: `http://127.0.0.1:5000/api/v1`. All bodies and responses are JSON, key
 | `DELETE /tickets/{id}` | Remove a mistaken ticket | 204 | 404 | FR-14 |
 | `POST /services/{id}/call-next` | Call the oldest waiting ticket for a concern | 200 | 404, 409 | FR-03 |
 
-> Replace the example values below with real responses copied from Postman.
-
 ### GET /services
 
 List active types of concern. Add `?include_inactive=true` to include switched-off ones.
