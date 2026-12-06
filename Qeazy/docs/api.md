@@ -153,15 +153,33 @@ List tickets in order of arrival.
 
 ```json
 {
-    "called_at": null,
-    "created_at": "2026-12-01T11:34:35.882488+00:00",
-    "estimated_minutes": 20,
-    "id": 8,
-    "in_line": 3,
-    "position": 3,
-    "service": "Change of subjects",
-    "service_id": 2,
-    "status": "waiting"
+    "items": [
+        {
+            "called_at": null,
+            "created_at": "2026-12-06T14:49:05.624866+00:00",
+            "estimated_minutes": 0,
+            "id": 1,
+            "in_line": 2,
+            "position": 1,
+            "service": "Change of subjects",
+            "service_id": 2,
+            "status": "waiting"
+        },
+        {
+            "called_at": null,
+            "created_at": "2026-12-06T15:13:57.806678+00:00",
+            "estimated_minutes": 10,
+            "id": 2,
+            "in_line": 2,
+            "position": 2,
+            "service": "Change of subjects",
+            "service_id": 2,
+            "status": "waiting"
+        }
+    ],
+    "limit": 5,
+    "offset": 0,
+    "total": 2
 }
 ```
 
